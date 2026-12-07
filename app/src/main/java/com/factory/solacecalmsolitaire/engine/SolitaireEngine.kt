@@ -1,6 +1,7 @@
 package com.factory.solacecalmsolitaire.engine
 
 import com.factory.solacecalmsolitaire.model.Card
+import com.factory.solacecalmsolitaire.model.PileId
 import com.factory.solacecalmsolitaire.model.Rank
 import com.factory.solacecalmsolitaire.model.freshDeck
 
@@ -166,6 +167,37 @@ object SolitaireEngine {
             score = state.score + flipBonus,
             moves = state.moves + 1
         )
+    }
+
+    /**
+     * Resolves a single tap: the top card goes to a foundation if it can, otherwise the
+     * tapped card (and any run above it) goes to the first legal tableau pile, preferring
+     * non-empty piles over empty ones. Returns null when no legal move exists.
+     */
+    fun tapMove(state: GameState, source: PileId, indexInPile: Int): GameState? {
+        val sourceIndex = (source as? PileId.Tableau)?.index
+        val sourcePile = when (source) {
+            is PileId.Waste -> state.waste
+            is PileId.Tableau -> state.tableau.getOrNull(source.index) ?: return null
+            else -> return null
+        }
+        if (source is PileId.Waste && indexInPile != sourcePile.lastIndex) return null
+        if (indexInPile == sourcePile.lastIndex) {
+            val toFoundation = if (sourceIndex == null) moveWasteToFoundation(state)
+            else moveTableauToFoundation(state, sourceIndex)
+            if (toFoundation != null) return toFoundation
+        }
+        val destinations = state.tableau.indices
+            .filter { it != sourceIndex }
+            // Moving a pile that already starts at the bottom to an empty pile achieves nothing.
+            .filter { !(sourceIndex != null && indexInPile == 0 && state.tableau[it].isEmpty()) }
+            .sortedBy { state.tableau[it].isEmpty() }
+        for (dest in destinations) {
+            val result = if (sourceIndex == null) moveWasteToTableau(state, dest)
+            else moveTableauToTableau(state, sourceIndex, indexInPile, dest)
+            if (result != null) return result
+        }
+        return null
     }
 
     fun isGameWon(state: GameState): Boolean = state.isWon
