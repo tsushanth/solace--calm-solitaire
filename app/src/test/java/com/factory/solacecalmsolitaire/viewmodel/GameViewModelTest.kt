@@ -226,4 +226,31 @@ class GameViewModelTest {
 
         coVerify { app.settingsDataStore.setDrawCount(1) }
     }
+
+    @Test
+    fun `startNewGame uses the saved draw count preference`() {
+        val viewModel = createViewModel()
+        viewModel.onStockTap() // a move has been played, so no immediate redeal
+
+        settingsFlow.value = GameSettings(drawCount = 1)
+        assertEquals(1, viewModel.uiState.value.preferredDrawCount)
+        assertEquals(3, viewModel.uiState.value.game.drawCount)
+
+        viewModel.startNewGame()
+        assertEquals(1, viewModel.uiState.value.game.drawCount)
+    }
+
+    @Test
+    fun `changing draw count with no moves played redeals immediately`() {
+        val viewModel = createViewModel()
+        assertEquals(0, viewModel.uiState.value.game.moves)
+        assertEquals(3, viewModel.uiState.value.game.drawCount)
+
+        settingsFlow.value = GameSettings(drawCount = 1)
+
+        val state = viewModel.uiState.value
+        assertEquals(1, state.preferredDrawCount)
+        assertEquals(1, state.game.drawCount)
+        assertEquals(0, state.game.moves)
+    }
 }
