@@ -43,8 +43,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     init {
         viewModelScope.launch {
             settingsDataStore.settings.collect { settings ->
+                val previousDrawCount = _uiState.value.preferredDrawCount
                 _uiState.update {
                     it.copy(
+                        preferredDrawCount = settings.drawCount,
                         soundEnabled = settings.soundEnabled,
                         hapticsEnabled = settings.hapticsEnabled,
                         autoCompleteEnabled = settings.autoCompleteEnabled,
@@ -55,6 +57,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 if (_uiState.value.isLoading) {
                     startNewGame(settings.drawCount)
                     _uiState.update { it.copy(isLoading = false) }
+                } else if (settings.drawCount != previousDrawCount) {
+                    // Redeal right away only if no moves were made, so progress is never lost.
+                    val game = _uiState.value.game
+                    if (game.moves == 0 && game.drawCount != settings.drawCount) {
+                        startNewGame(settings.drawCount)
+                    }
                 }
             }
         }
@@ -76,7 +84,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun startNewGame(drawCount: Int = _uiState.value.game.drawCount) {
+    fun startNewGame(drawCount: Int = _uiState.value.preferredDrawCount) {
         recordLossIfUnfinished()
         history.clear()
         hasRecordedResult = false

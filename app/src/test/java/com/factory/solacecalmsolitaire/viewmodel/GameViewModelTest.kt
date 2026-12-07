@@ -13,6 +13,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -225,5 +226,37 @@ class GameViewModelTest {
         viewModel.setDrawCount(1)
 
         coVerify { app.settingsDataStore.setDrawCount(1) }
+    }
+
+    @Test
+    fun `startNewGame uses the saved draw count preference`() = runTest {
+        val viewModel = createViewModel()
+        runCurrent()
+        viewModel.onStockTap() // make a move so the preference change does not redeal
+        assertEquals(1, viewModel.uiState.value.game.moves)
+
+        settingsFlow.value = GameSettings(drawCount = 1)
+        runCurrent()
+        assertEquals(1, viewModel.uiState.value.preferredDrawCount)
+        assertEquals(3, viewModel.uiState.value.game.drawCount)
+        assertEquals(1, viewModel.uiState.value.game.moves)
+
+        viewModel.startNewGame()
+        assertEquals(1, viewModel.uiState.value.game.drawCount)
+    }
+
+    @Test
+    fun `changing draw count with no moves played redeals immediately`() = runTest {
+        val viewModel = createViewModel()
+        runCurrent()
+        assertEquals(3, viewModel.uiState.value.game.drawCount)
+
+        settingsFlow.value = GameSettings(drawCount = 1)
+        runCurrent()
+
+        val state = viewModel.uiState.value
+        assertEquals(1, state.preferredDrawCount)
+        assertEquals(1, state.game.drawCount)
+        assertEquals(0, state.game.moves)
     }
 }

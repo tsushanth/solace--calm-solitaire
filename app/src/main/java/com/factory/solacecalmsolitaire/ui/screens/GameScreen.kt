@@ -324,7 +324,7 @@ fun GameScreen(
 
     if (showSettings) {
         SettingsSheet(
-            drawCount = game.drawCount,
+            drawCount = uiState.preferredDrawCount,
             soundEnabled = uiState.soundEnabled,
             hapticsEnabled = uiState.hapticsEnabled,
             autoCompleteEnabled = uiState.autoCompleteEnabled,

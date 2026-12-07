@@ -8,6 +8,8 @@ const val FREE_UNDO_LIMIT = 3
 
 data class GameUiState(
     val game: GameState = GameState(),
+    /** Saved Draw-1/Draw-3 preference; applies to the next deal. */
+    val preferredDrawCount: Int = 3,
     val canUndo: Boolean = false,
     val canAutoComplete: Boolean = false,
     val isAutoCompleting: Boolean = false,
