@@ -214,6 +214,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         checkWin(newState)
     }
 
+    /** Stops the game clock, e.g. while the app is in the background. */
+    fun pauseTimer() {
+        timerJob?.cancel()
+        timerJob = null
+    }
+
+    /** Restarts the game clock after [pauseTimer], unless the game is won or still loading. */
+    fun resumeTimer() {
+        val state = _uiState.value
+        if (state.isLoading || state.game.isWon || timerJob?.isActive == true) return
+        startTimer()
+    }
+
     private fun startTimer() {
         timerJob?.cancel()
         timerJob = viewModelScope.launch {
