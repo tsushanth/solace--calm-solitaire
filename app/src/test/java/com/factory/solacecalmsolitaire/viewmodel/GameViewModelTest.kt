@@ -296,6 +296,21 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `setCalmMode delegates to settings data store`() = runTest {
+        val viewModel = createViewModel()
+        try {
+            runCurrent()
+
+            viewModel.setCalmMode(true)
+            runCurrent()
+
+            coVerify { app.settingsDataStore.setCalmMode(true) }
+        } finally {
+            viewModel.pauseTimer()
+        }
+    }
+
+    @Test
     fun `startNewGame uses the saved draw count preference`() = runTest {
         val viewModel = createViewModel()
         try {
@@ -310,6 +325,23 @@ class GameViewModelTest {
             viewModel.startNewGame()
             assertEquals(1, viewModel.uiState.value.game.drawCount)
         } finally {
+            viewModel.pauseTimer()
+        }
+    }
+
+    @Test
+    fun `calm mode setting emission updates uiState`() = runTest {
+        val viewModel = createViewModel()
+        try {
+            runCurrent()
+            assertFalse(viewModel.uiState.value.calmMode)
+
+            settingsFlow.value = GameSettings(calmMode = true)
+            runCurrent()
+
+            assertTrue(viewModel.uiState.value.calmMode)
+        } finally {
+            // The game clock loops forever on virtual time; stop it so runTest can finish.
             viewModel.pauseTimer()
         }
     }

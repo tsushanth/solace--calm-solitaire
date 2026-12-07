@@ -50,6 +50,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         autoCompleteEnabled = settings.autoCompleteEnabled,
                         feltTheme = settings.feltTheme,
                         dynamicColorEnabled = settings.dynamicColorEnabled,
+                        calmMode = settings.calmMode,
                         preferredDrawCount = settings.drawCount
                     )
                 }
@@ -197,6 +198,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setDynamicColorEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsDataStore.setDynamicColorEnabled(enabled) }
+    }
+
+    fun setCalmMode(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setCalmMode(enabled) }
     }
 
     private fun applyIfChanged(newState: GameState?) {

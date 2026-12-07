@@ -201,6 +201,7 @@ fun GameScreen(
                 score = game.score,
                 moves = game.moves,
                 elapsedSeconds = game.elapsedSeconds,
+                calmMode = uiState.calmMode,
                 canUndo = uiState.canUndo,
                 canAutoComplete = uiState.canAutoComplete && uiState.autoCompleteEnabled,
                 onNewGame = ::requestNewGame,
@@ -338,12 +339,14 @@ fun GameScreen(
             isPremium = uiState.isPremium,
             feltTheme = uiState.feltTheme,
             dynamicColorEnabled = uiState.dynamicColorEnabled,
+            calmMode = uiState.calmMode,
             onDrawCountChange = ::handleDrawCountChange,
             onSoundChange = gameViewModel::setSoundEnabled,
             onHapticsChange = gameViewModel::setHapticsEnabled,
             onAutoCompleteChange = gameViewModel::setAutoCompleteEnabled,
             onFeltThemeChange = ::handleFeltThemeChange,
             onDynamicColorChange = gameViewModel::setDynamicColorEnabled,
+            onCalmModeChange = gameViewModel::setCalmMode,
             onUpgrade = { paywallTrigger = PaywallTrigger.SETTINGS_UPGRADE },
             onDismiss = { showSettings = false }
         )
@@ -374,6 +377,7 @@ private fun GameTopBar(
     score: Int,
     moves: Int,
     elapsedSeconds: Int,
+    calmMode: Boolean,
     canUndo: Boolean,
     canAutoComplete: Boolean,
     onNewGame: () -> Unit,
@@ -403,9 +407,13 @@ private fun GameTopBar(
 
         Spacer(modifier = Modifier.weight(1f))
 
-        StatChip(label = stringResource(R.string.stat_score), value = score.toString())
+        if (!calmMode) {
+            StatChip(label = stringResource(R.string.stat_score), value = score.toString())
+        }
         StatChip(label = stringResource(R.string.stat_moves), value = moves.toString())
-        StatChip(label = stringResource(R.string.stat_time), value = formatTime(elapsedSeconds))
+        if (!calmMode) {
+            StatChip(label = stringResource(R.string.stat_time), value = formatTime(elapsedSeconds))
+        }
 
         Spacer(modifier = Modifier.weight(1f))
 
