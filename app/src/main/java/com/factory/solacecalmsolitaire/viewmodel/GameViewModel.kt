@@ -50,12 +50,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         autoCompleteEnabled = settings.autoCompleteEnabled,
                         feltTheme = settings.feltTheme,
                         dynamicColorEnabled = settings.dynamicColorEnabled,
-                        calmMode = settings.calmMode
+                        calmMode = settings.calmMode,
+                        preferredDrawCount = settings.drawCount
                     )
                 }
-                if (_uiState.value.isLoading) {
+                val current = _uiState.value
+                if (current.isLoading) {
                     startNewGame(settings.drawCount)
                     _uiState.update { it.copy(isLoading = false) }
+                } else if (current.game.drawCount != settings.drawCount && current.game.moves == 0) {
+                    // Nothing played yet, so apply the new draw mode right away.
+                    startNewGame(settings.drawCount)
                 }
             }
         }
@@ -77,7 +82,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun startNewGame(drawCount: Int = _uiState.value.game.drawCount) {
+    fun startNewGame(drawCount: Int = _uiState.value.preferredDrawCount) {
         recordLossIfUnfinished()
         history.clear()
         hasRecordedResult = false
@@ -139,7 +144,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val state = _uiState.value
         if (!state.isPremium && state.freeUndosRemaining <= 0) return UndoOutcome.LimitReached
 
-        val previous = history.removeLast()
+        val wasWon = state.game.isWon
+        // Keep the clock moving forward: undo restores the board, not the elapsed time.
+        val previous = history.removeLast().copy(elapsedSeconds = state.game.elapsedSeconds)
         _uiState.update {
             it.copy(
                 game = previous,
@@ -148,6 +155,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 freeUndosRemaining = if (it.isPremium) it.freeUndosRemaining else (it.freeUndosRemaining - 1).coerceAtLeast(0)
             )
         }
+        // checkWin cancelled the timer; resume it when undoing out of a won position.
+        if (wasWon && !previous.isWon) startTimer()
         return UndoOutcome.Performed
     }
 

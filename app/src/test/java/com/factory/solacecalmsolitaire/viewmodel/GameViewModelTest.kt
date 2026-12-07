@@ -7,12 +7,15 @@ import com.factory.solacecalmsolitaire.TestSolaceApplication
 import com.factory.solacecalmsolitaire.data.datastore.GameSettings
 import com.factory.solacecalmsolitaire.data.datastore.SettingsDataStore
 import com.factory.solacecalmsolitaire.data.repository.StatsRepository
+import com.factory.solacecalmsolitaire.engine.GameState
+import com.factory.solacecalmsolitaire.model.PileId
+import com.factory.solacecalmsolitaire.model.freshDeck
 import com.factory.solacecalmsolitaire.premium.PremiumManager
 import com.factory.solacecalmsolitaire.util.MainDispatcherRule
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
-import com.factory.solacecalmsolitaire.model.freshDeck
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -32,6 +35,7 @@ import org.robolectric.annotation.Config
  * happened synchronously. Every test below observes the already-settled state as its first
  * Turbine item, then drives further state changes explicitly.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @Config(application = TestSolaceApplication::class)
 class GameViewModelTest {
@@ -222,6 +226,67 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `undo never rewinds elapsed time`() = runTest {
+        val viewModel = createViewModel()
+        try {
+            runCurrent()
+
+            viewModel.onStockTap()
+            advanceTimeBy(5_000)
+            runCurrent()
+            val before = viewModel.uiState.value.game.elapsedSeconds
+            assertTrue(before >= 5)
+
+            assertEquals(UndoOutcome.Performed, viewModel.requestUndo())
+            assertTrue(viewModel.uiState.value.game.elapsedSeconds >= before)
+        } finally {
+            // The game clock loops forever on virtual time; stop it so runTest can finish.
+            viewModel.pauseTimer()
+        }
+    }
+
+    @Test
+    fun `undoing a winning move resumes the timer`() = runTest {
+        val viewModel = createViewModel()
+        try {
+            runCurrent()
+
+            // Every card on the foundations except the last king, which sits on tableau 0.
+            val deck = freshDeck().map { it.copy(isFaceUp = true) }
+            val lastKing = deck.last()
+            val foundations = deck.dropLast(1).groupBy { it.suit }.values.toList()
+            val nearWon = GameState(
+                foundations = foundations,
+                tableau = List(7) { if (it == 0) listOf(lastKing) else emptyList() },
+                elapsedSeconds = 42
+            )
+            injectGame(viewModel, nearWon)
+
+            viewModel.onCardTap(PileId.Tableau(0), 0)
+            assertTrue(viewModel.uiState.value.game.isWon)
+
+            assertEquals(UndoOutcome.Performed, viewModel.requestUndo())
+            val afterUndo = viewModel.uiState.value.game
+            assertFalse(afterUndo.isWon)
+            assertEquals(42, afterUndo.elapsedSeconds)
+
+            advanceTimeBy(3_000)
+            runCurrent()
+            assertTrue(viewModel.uiState.value.game.elapsedSeconds > 42)
+        } finally {
+            // The restarted clock loops forever on virtual time; stop it so runTest can finish.
+            viewModel.pauseTimer()
+        }
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun injectGame(viewModel: GameViewModel, game: GameState) {
+        val field = GameViewModel::class.java.getDeclaredField("_uiState").apply { isAccessible = true }
+        val flow = field.get(viewModel) as MutableStateFlow<GameUiState>
+        flow.value = flow.value.copy(game = game)
+    }
+
+    @Test
     fun `setDrawCount delegates to settings data store`() {
         val viewModel = createViewModel()
 
@@ -246,6 +311,25 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `startNewGame uses the saved draw count preference`() = runTest {
+        val viewModel = createViewModel()
+        try {
+            runCurrent()
+            viewModel.onStockTap() // a move has been played, so no immediate redeal
+
+            settingsFlow.value = GameSettings(drawCount = 1)
+            runCurrent()
+            assertEquals(1, viewModel.uiState.value.preferredDrawCount)
+            assertEquals(3, viewModel.uiState.value.game.drawCount)
+
+            viewModel.startNewGame()
+            assertEquals(1, viewModel.uiState.value.game.drawCount)
+        } finally {
+            viewModel.pauseTimer()
+        }
+    }
+
+    @Test
     fun `calm mode setting emission updates uiState`() = runTest {
         val viewModel = createViewModel()
         try {
@@ -258,6 +342,26 @@ class GameViewModelTest {
             assertTrue(viewModel.uiState.value.calmMode)
         } finally {
             // The game clock loops forever on virtual time; stop it so runTest can finish.
+            viewModel.pauseTimer()
+        }
+    }
+
+    @Test
+    fun `changing draw count with no moves played redeals immediately`() = runTest {
+        val viewModel = createViewModel()
+        try {
+            runCurrent()
+            assertEquals(0, viewModel.uiState.value.game.moves)
+            assertEquals(3, viewModel.uiState.value.game.drawCount)
+
+            settingsFlow.value = GameSettings(drawCount = 1)
+            runCurrent()
+
+            val state = viewModel.uiState.value
+            assertEquals(1, state.preferredDrawCount)
+            assertEquals(1, state.game.drawCount)
+            assertEquals(0, state.game.moves)
+        } finally {
             viewModel.pauseTimer()
         }
     }
