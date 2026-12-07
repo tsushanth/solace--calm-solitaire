@@ -19,7 +19,9 @@ data class GameUiState(
     val freeUndosRemaining: Int = FREE_UNDO_LIMIT,
     val feltTheme: FeltTheme = FeltTheme.CLASSIC,
     val dynamicColorEnabled: Boolean = true,
-    val showFirstLaunchPaywall: Boolean = false
+    val showFirstLaunchPaywall: Boolean = false,
+    /** Saved Draw-1/Draw-3 preference; applied to the next deal. */
+    val preferredDrawCount: Int = 3
 )
 
 sealed class UndoOutcome {

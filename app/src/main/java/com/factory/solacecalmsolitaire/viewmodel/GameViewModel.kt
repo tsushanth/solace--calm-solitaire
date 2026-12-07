@@ -49,12 +49,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         hapticsEnabled = settings.hapticsEnabled,
                         autoCompleteEnabled = settings.autoCompleteEnabled,
                         feltTheme = settings.feltTheme,
-                        dynamicColorEnabled = settings.dynamicColorEnabled
+                        dynamicColorEnabled = settings.dynamicColorEnabled,
+                        preferredDrawCount = settings.drawCount
                     )
                 }
-                if (_uiState.value.isLoading) {
+                val current = _uiState.value
+                if (current.isLoading) {
                     startNewGame(settings.drawCount)
                     _uiState.update { it.copy(isLoading = false) }
+                } else if (current.game.drawCount != settings.drawCount && current.game.moves == 0) {
+                    // Nothing played yet, so apply the new draw mode right away.
+                    startNewGame(settings.drawCount)
                 }
             }
         }
@@ -76,7 +81,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun startNewGame(drawCount: Int = _uiState.value.game.drawCount) {
+    fun startNewGame(drawCount: Int = _uiState.value.preferredDrawCount) {
         recordLossIfUnfinished()
         history.clear()
         hasRecordedResult = false

@@ -296,6 +296,45 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `startNewGame uses the saved draw count preference`() = runTest {
+        val viewModel = createViewModel()
+        try {
+            runCurrent()
+            viewModel.onStockTap() // a move has been played, so no immediate redeal
+
+            settingsFlow.value = GameSettings(drawCount = 1)
+            runCurrent()
+            assertEquals(1, viewModel.uiState.value.preferredDrawCount)
+            assertEquals(3, viewModel.uiState.value.game.drawCount)
+
+            viewModel.startNewGame()
+            assertEquals(1, viewModel.uiState.value.game.drawCount)
+        } finally {
+            viewModel.pauseTimer()
+        }
+    }
+
+    @Test
+    fun `changing draw count with no moves played redeals immediately`() = runTest {
+        val viewModel = createViewModel()
+        try {
+            runCurrent()
+            assertEquals(0, viewModel.uiState.value.game.moves)
+            assertEquals(3, viewModel.uiState.value.game.drawCount)
+
+            settingsFlow.value = GameSettings(drawCount = 1)
+            runCurrent()
+
+            val state = viewModel.uiState.value
+            assertEquals(1, state.preferredDrawCount)
+            assertEquals(1, state.game.drawCount)
+            assertEquals(0, state.game.moves)
+        } finally {
+            viewModel.pauseTimer()
+        }
+    }
+
+    @Test
     fun `pauseTimer stops the clock and resumeTimer restarts it`() = runTest {
         val viewModel = createViewModel()
         runCurrent()
