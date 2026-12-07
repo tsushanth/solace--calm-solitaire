@@ -12,7 +12,10 @@ import com.factory.solacecalmsolitaire.util.MainDispatcherRule
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import com.factory.solacecalmsolitaire.model.freshDeck
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -225,5 +228,51 @@ class GameViewModelTest {
         viewModel.setDrawCount(1)
 
         coVerify { app.settingsDataStore.setDrawCount(1) }
+    }
+
+    @Test
+    fun `pauseTimer stops the clock and resumeTimer restarts it`() = runTest {
+        val viewModel = createViewModel()
+        runCurrent()
+        advanceTimeBy(3_500)
+        val beforePause = viewModel.uiState.value.game.elapsedSeconds
+        assertTrue(beforePause > 0)
+
+        viewModel.pauseTimer()
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(beforePause, viewModel.uiState.value.game.elapsedSeconds)
+
+        viewModel.resumeTimer()
+        advanceTimeBy(3_500)
+        assertTrue(viewModel.uiState.value.game.elapsedSeconds > beforePause)
+        viewModel.pauseTimer()
+    }
+
+    @Test
+    fun `resumeTimer does not restart the clock on a won game`() = runTest {
+        val viewModel = createViewModel()
+        runCurrent()
+        viewModel.pauseTimer()
+
+        @Suppress("UNCHECKED_CAST")
+        val state = GameViewModel::class.java.getDeclaredField("_uiState")
+            .apply { isAccessible = true }
+            .get(viewModel) as MutableStateFlow<GameUiState>
+        val wonGame = state.value.game.copy(
+            foundations = freshDeck().chunked(13),
+            elapsedSeconds = 42
+        )
+        state.value = state.value.copy(game = wonGame)
+        assertTrue(state.value.game.isWon)
+
+        viewModel.resumeTimer()
+        val timerJob = GameViewModel::class.java.getDeclaredField("timerJob")
+            .apply { isAccessible = true }
+            .get(viewModel)
+        assertEquals(null, timerJob)
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(42, viewModel.uiState.value.game.elapsedSeconds)
     }
 }
