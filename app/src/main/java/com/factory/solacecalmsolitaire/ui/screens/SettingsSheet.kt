@@ -54,12 +54,14 @@ fun SettingsSheet(
     isPremium: Boolean,
     feltTheme: FeltTheme,
     dynamicColorEnabled: Boolean,
+    calmMode: Boolean,
     onDrawCountChange: (Int) -> Unit,
     onSoundChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
     onAutoCompleteChange: (Boolean) -> Unit,
     onFeltThemeChange: (FeltTheme) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
+    onCalmModeChange: (Boolean) -> Unit,
     onUpgrade: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -134,6 +136,11 @@ fun SettingsSheet(
                 label = stringResource(R.string.settings_haptics),
                 checked = hapticsEnabled,
                 onChange = { onHapticsChange(it); if (it) haptic.performHapticFeedback(HapticFeedbackType.LongPress) }
+            )
+            SettingsToggleRow(
+                label = stringResource(R.string.settings_calm_mode),
+                checked = calmMode,
+                onChange = { onCalmModeChange(it); tapFeedback() }
             )
             PremiumToggleRow(
                 label = stringResource(R.string.settings_auto_complete),

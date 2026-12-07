@@ -219,6 +219,18 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `setCalmMode delegates to settings data store and settings update uiState`() {
+        val viewModel = createViewModel()
+        assertFalse(viewModel.uiState.value.calmMode)
+
+        viewModel.setCalmMode(true)
+        coVerify { app.settingsDataStore.setCalmMode(true) }
+
+        settingsFlow.value = GameSettings(calmMode = true)
+        assertTrue(viewModel.uiState.value.calmMode)
+    }
+
+    @Test
     fun `setDrawCount delegates to settings data store`() {
         val viewModel = createViewModel()
 

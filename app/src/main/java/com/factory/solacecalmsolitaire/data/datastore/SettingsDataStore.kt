@@ -18,7 +18,8 @@ data class GameSettings(
     val hapticsEnabled: Boolean = true,
     val autoCompleteEnabled: Boolean = true,
     val feltTheme: FeltTheme = FeltTheme.CLASSIC,
-    val dynamicColorEnabled: Boolean = true
+    val dynamicColorEnabled: Boolean = true,
+    val calmMode: Boolean = false
 )
 
 class SettingsDataStore(private val context: Context) {
@@ -30,6 +31,7 @@ class SettingsDataStore(private val context: Context) {
         val AUTO_COMPLETE_ENABLED = booleanPreferencesKey("auto_complete_enabled")
         val FELT_THEME = stringPreferencesKey("felt_theme")
         val DYNAMIC_COLOR_ENABLED = booleanPreferencesKey("dynamic_color_enabled")
+        val HIDE_TIMER_AND_SCORE = booleanPreferencesKey("hide_timer_and_score")
     }
 
     val settings: Flow<GameSettings> = context.dataStore.data.map { prefs ->
@@ -39,7 +41,8 @@ class SettingsDataStore(private val context: Context) {
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
             autoCompleteEnabled = prefs[Keys.AUTO_COMPLETE_ENABLED] ?: true,
             feltTheme = FeltTheme.fromStorageKey(prefs[Keys.FELT_THEME] ?: FeltTheme.CLASSIC.storageKey),
-            dynamicColorEnabled = prefs[Keys.DYNAMIC_COLOR_ENABLED] ?: true
+            dynamicColorEnabled = prefs[Keys.DYNAMIC_COLOR_ENABLED] ?: true,
+            calmMode = prefs[Keys.HIDE_TIMER_AND_SCORE] ?: false
         )
     }
 
@@ -65,5 +68,9 @@ class SettingsDataStore(private val context: Context) {
 
     suspend fun setDynamicColorEnabled(enabled: Boolean) {
         context.dataStore.edit { it[Keys.DYNAMIC_COLOR_ENABLED] = enabled }
+    }
+
+    suspend fun setCalmMode(enabled: Boolean) {
+        context.dataStore.edit { it[Keys.HIDE_TIMER_AND_SCORE] = enabled }
     }
 }

@@ -33,6 +33,7 @@
     <string name="settings_haptics">Vibration</string>
     <string name="settings_auto_complete">Auto-complete when possible</string>
     <string name="settings_dynamic_color">Use wallpaper colors (Material You)</string>
+    <string name="settings_calm_mode">Calm mode (hide time and score while playing; stats are still saved)</string>
     <string name="settings_felt_theme">Table Felt</string>
 
     <string name="stats_title">Statistics</string>
