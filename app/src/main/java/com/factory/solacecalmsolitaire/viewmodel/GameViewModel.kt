@@ -49,7 +49,8 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         hapticsEnabled = settings.hapticsEnabled,
                         autoCompleteEnabled = settings.autoCompleteEnabled,
                         feltTheme = settings.feltTheme,
-                        dynamicColorEnabled = settings.dynamicColorEnabled
+                        dynamicColorEnabled = settings.dynamicColorEnabled,
+                        calmMode = settings.calmMode
                     )
                 }
                 if (_uiState.value.isLoading) {
@@ -199,6 +200,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setDynamicColorEnabled(enabled: Boolean) {
         viewModelScope.launch { settingsDataStore.setDynamicColorEnabled(enabled) }
+    }
+
+    fun setCalmMode(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setCalmMode(enabled) }
     }
 
     private fun applyIfChanged(newState: GameState?) {

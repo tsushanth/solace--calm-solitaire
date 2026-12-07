@@ -19,6 +19,7 @@ data class GameUiState(
     val freeUndosRemaining: Int = FREE_UNDO_LIMIT,
     val feltTheme: FeltTheme = FeltTheme.CLASSIC,
     val dynamicColorEnabled: Boolean = true,
+    val calmMode: Boolean = false,
     val showFirstLaunchPaywall: Boolean = false
 )
 
