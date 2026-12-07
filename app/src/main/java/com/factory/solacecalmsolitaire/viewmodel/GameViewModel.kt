@@ -104,20 +104,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         applyIfChanged(SolitaireEngine.drawFromStock(state))
     }
 
-    /** Single tap on a top card tries to send it straight to a foundation. */
+    /** Single tap sends a card to a foundation, or failing that to the first legal tableau pile. */
     fun onCardTap(source: PileId, indexInPile: Int) {
-        val state = _uiState.value.game
-        when (source) {
-            is PileId.Waste ->
-                if (indexInPile == state.waste.lastIndex) {
-                    applyIfChanged(SolitaireEngine.moveWasteToFoundation(state))
-                }
-            is PileId.Tableau ->
-                if (indexInPile == state.tableau[source.index].lastIndex) {
-                    applyIfChanged(SolitaireEngine.moveTableauToFoundation(state, source.index))
-                }
-            else -> Unit
-        }
+        applyIfChanged(SolitaireEngine.tapMove(_uiState.value.game, source, indexInPile))
     }
 
     /** Explicit drag-and-drop move; returns true if the move was legal and applied. */
