@@ -228,45 +228,55 @@ class GameViewModelTest {
     @Test
     fun `undo never rewinds elapsed time`() = runTest {
         val viewModel = createViewModel()
-        runCurrent()
+        try {
+            runCurrent()
 
-        viewModel.onStockTap()
-        advanceTimeBy(5_000)
-        runCurrent()
-        val before = viewModel.uiState.value.game.elapsedSeconds
-        assertTrue(before >= 5)
+            viewModel.onStockTap()
+            advanceTimeBy(5_000)
+            runCurrent()
+            val before = viewModel.uiState.value.game.elapsedSeconds
+            assertTrue(before >= 5)
 
-        assertEquals(UndoOutcome.Performed, viewModel.requestUndo())
-        assertTrue(viewModel.uiState.value.game.elapsedSeconds >= before)
+            assertEquals(UndoOutcome.Performed, viewModel.requestUndo())
+            assertTrue(viewModel.uiState.value.game.elapsedSeconds >= before)
+        } finally {
+            // The game clock loops forever on virtual time; stop it so runTest can finish.
+            viewModel.pauseTimer()
+        }
     }
 
     @Test
     fun `undoing a winning move resumes the timer`() = runTest {
         val viewModel = createViewModel()
-        runCurrent()
+        try {
+            runCurrent()
 
-        // Every card on the foundations except the last king, which sits on tableau 0.
-        val deck = freshDeck().map { it.copy(isFaceUp = true) }
-        val lastKing = deck.last()
-        val foundations = deck.dropLast(1).groupBy { it.suit }.values.toList()
-        val nearWon = GameState(
-            foundations = foundations,
-            tableau = List(7) { if (it == 0) listOf(lastKing) else emptyList() },
-            elapsedSeconds = 42
-        )
-        injectGame(viewModel, nearWon)
+            // Every card on the foundations except the last king, which sits on tableau 0.
+            val deck = freshDeck().map { it.copy(isFaceUp = true) }
+            val lastKing = deck.last()
+            val foundations = deck.dropLast(1).groupBy { it.suit }.values.toList()
+            val nearWon = GameState(
+                foundations = foundations,
+                tableau = List(7) { if (it == 0) listOf(lastKing) else emptyList() },
+                elapsedSeconds = 42
+            )
+            injectGame(viewModel, nearWon)
 
-        viewModel.onCardTap(PileId.Tableau(0), 0)
-        assertTrue(viewModel.uiState.value.game.isWon)
+            viewModel.onCardTap(PileId.Tableau(0), 0)
+            assertTrue(viewModel.uiState.value.game.isWon)
 
-        assertEquals(UndoOutcome.Performed, viewModel.requestUndo())
-        val afterUndo = viewModel.uiState.value.game
-        assertFalse(afterUndo.isWon)
-        assertEquals(42, afterUndo.elapsedSeconds)
+            assertEquals(UndoOutcome.Performed, viewModel.requestUndo())
+            val afterUndo = viewModel.uiState.value.game
+            assertFalse(afterUndo.isWon)
+            assertEquals(42, afterUndo.elapsedSeconds)
 
-        advanceTimeBy(3_000)
-        runCurrent()
-        assertTrue(viewModel.uiState.value.game.elapsedSeconds > 42)
+            advanceTimeBy(3_000)
+            runCurrent()
+            assertTrue(viewModel.uiState.value.game.elapsedSeconds > 42)
+        } finally {
+            // The restarted clock loops forever on virtual time; stop it so runTest can finish.
+            viewModel.pauseTimer()
+        }
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -283,5 +293,51 @@ class GameViewModelTest {
         viewModel.setDrawCount(1)
 
         coVerify { app.settingsDataStore.setDrawCount(1) }
+    }
+
+    @Test
+    fun `pauseTimer stops the clock and resumeTimer restarts it`() = runTest {
+        val viewModel = createViewModel()
+        runCurrent()
+        advanceTimeBy(3_500)
+        val beforePause = viewModel.uiState.value.game.elapsedSeconds
+        assertTrue(beforePause > 0)
+
+        viewModel.pauseTimer()
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(beforePause, viewModel.uiState.value.game.elapsedSeconds)
+
+        viewModel.resumeTimer()
+        advanceTimeBy(3_500)
+        assertTrue(viewModel.uiState.value.game.elapsedSeconds > beforePause)
+        viewModel.pauseTimer()
+    }
+
+    @Test
+    fun `resumeTimer does not restart the clock on a won game`() = runTest {
+        val viewModel = createViewModel()
+        runCurrent()
+        viewModel.pauseTimer()
+
+        @Suppress("UNCHECKED_CAST")
+        val state = GameViewModel::class.java.getDeclaredField("_uiState")
+            .apply { isAccessible = true }
+            .get(viewModel) as MutableStateFlow<GameUiState>
+        val wonGame = state.value.game.copy(
+            foundations = freshDeck().chunked(13),
+            elapsedSeconds = 42
+        )
+        state.value = state.value.copy(game = wonGame)
+        assertTrue(state.value.game.isWon)
+
+        viewModel.resumeTimer()
+        val timerJob = GameViewModel::class.java.getDeclaredField("timerJob")
+            .apply { isAccessible = true }
+            .get(viewModel)
+        assertEquals(null, timerJob)
+        advanceTimeBy(10_000)
+        runCurrent()
+        assertEquals(42, viewModel.uiState.value.game.elapsedSeconds)
     }
 }
