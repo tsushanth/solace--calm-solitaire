@@ -48,6 +48,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.factory.solacecalmsolitaire.R
@@ -92,6 +93,12 @@ fun GameScreen(
     var paywallTrigger by remember { mutableStateOf<PaywallTrigger?>(null) }
 
     val game = uiState.game
+
+    // Don't let the clock run while the app is in the background.
+    LifecycleResumeEffect(gameViewModel) {
+        gameViewModel.resumeTimer()
+        onPauseOrDispose { gameViewModel.pauseTimer() }
+    }
 
     LaunchedEffect(uiState.showFirstLaunchPaywall) {
         if (uiState.showFirstLaunchPaywall) {
