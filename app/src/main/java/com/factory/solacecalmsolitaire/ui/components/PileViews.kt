@@ -64,7 +64,7 @@ private fun DraggableCard(
     val isBeingDragged = dragController.isDragging &&
         dragController.source == pileId &&
         index >= dragController.sourceIndex
-    val tapHint = stringResource(R.string.cd_double_tap_to_foundation)
+    val tapHint = stringResource(R.string.cd_double_tap_to_move)
 
     Box(
         modifier = modifier
@@ -293,7 +293,7 @@ fun TableauPileView(
                     interactive = card.isFaceUp,
                     modifier = Modifier.offset(y = offsets[i]),
                     onTap = { onTap(i) },
-                    tapPerformsAction = i == cards.lastIndex,
+                    tapPerformsAction = card.isFaceUp,
                     onDrop = onDrop,
                     onDragStart = onDragStart
                 )
