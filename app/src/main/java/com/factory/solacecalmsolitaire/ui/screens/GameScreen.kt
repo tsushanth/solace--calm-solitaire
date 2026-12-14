@@ -325,6 +325,12 @@ fun GameScreen(
                     TextButton(onClick = { showNewGameConfirm = false }) {
                         Text(stringResource(R.string.action_cancel))
                     }
+                    TextButton(onClick = {
+                        tapFeedback()
+                        showNewGameConfirm = false
+                        winDialogDismissed = false
+                        gameViewModel.restartDeal()
+                    }) { Text(stringResource(R.string.action_restart_deal)) }
                 }
             )
         }

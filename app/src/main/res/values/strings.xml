@@ -12,6 +12,7 @@
     <string name="action_auto_complete">Auto Complete</string>
     <string name="action_confirm">Confirm</string>
     <string name="action_cancel">Cancel</string>
+    <string name="action_restart_deal">Restart deal</string>
     <string name="action_play_again">Play Again</string>
     <string name="action_close">Close</string>
     <string name="action_clear_stats">Clear Statistics</string>
