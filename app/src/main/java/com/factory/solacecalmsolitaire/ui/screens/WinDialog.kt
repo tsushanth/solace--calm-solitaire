@@ -13,6 +13,7 @@ fun WinDialog(
     moves: Int,
     elapsedSeconds: Int,
     score: Int,
+    calmMode: Boolean,
     onPlayAgain: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -21,8 +22,12 @@ fun WinDialog(
         title = { Text(stringResource(R.string.win_title)) },
         text = {
             Column {
-                Text(stringResource(R.string.win_message, moves, formatTime(elapsedSeconds)))
-                Text(stringResource(R.string.win_score, score))
+                if (calmMode) {
+                    Text(stringResource(R.string.win_message_calm, moves))
+                } else {
+                    Text(stringResource(R.string.win_message, moves, formatTime(elapsedSeconds)))
+                    Text(stringResource(R.string.win_score, score))
+                }
             }
         },
         confirmButton = {

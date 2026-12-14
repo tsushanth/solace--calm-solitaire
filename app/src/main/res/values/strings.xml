@@ -23,6 +23,7 @@
 
     <string name="win_title">You Won!</string>
     <string name="win_message">Solved in %1$d moves — %2$s</string>
+    <string name="win_message_calm">Solved in %1$d moves</string>
     <string name="win_score">Final score: %1$d</string>
 
     <string name="settings_title">Settings</string>

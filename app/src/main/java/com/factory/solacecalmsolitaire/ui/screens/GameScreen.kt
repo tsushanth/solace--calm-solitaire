@@ -300,6 +300,7 @@ fun GameScreen(
                 moves = game.moves,
                 elapsedSeconds = game.elapsedSeconds,
                 score = game.score,
+                calmMode = uiState.calmMode,
                 onPlayAgain = {
                     winDialogDismissed = false
                     gameViewModel.startNewGame()
