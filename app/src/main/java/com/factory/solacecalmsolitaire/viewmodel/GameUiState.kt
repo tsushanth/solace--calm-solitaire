@@ -3,8 +3,11 @@ package com.factory.solacecalmsolitaire.viewmodel
 import com.factory.solacecalmsolitaire.engine.GameState
 import com.factory.solacecalmsolitaire.ui.theme.FeltTheme
 
-/** Free users get a limited number of undos per game; premium users get unlimited. */
-const val FREE_UNDO_LIMIT = 3
+/**
+ * Free users get a limited number of undos per game; premium users get unlimited.
+ * This single constant is the free/premium undo split (a pricing decision).
+ */
+const val FREE_UNDO_LIMIT = 10
 
 data class GameUiState(
     val game: GameState = GameState(),
