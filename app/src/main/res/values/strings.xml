@@ -55,7 +55,7 @@
     <string name="cd_waste_pile_empty">Waste pile, empty</string>
     <string name="cd_foundation_empty">Empty foundation pile for %1$s</string>
     <string name="cd_tableau_empty">Empty tableau pile</string>
-    <string name="cd_double_tap_to_foundation">Double tap to move to a foundation</string>
+    <string name="cd_double_tap_to_move">Double tap to move this card</string>
     <string name="cd_felt_theme_option">%1$s felt</string>
     <string name="paywall_connecting">Connecting to Google Play…</string>
 
