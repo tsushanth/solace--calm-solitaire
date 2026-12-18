@@ -32,6 +32,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         (application as SolaceApplication).premiumManager
 
     private val history = ArrayDeque<GameState>()
+    private var initialDeal: GameState? = null
 
     private val _uiState = MutableStateFlow(GameUiState())
     val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
@@ -83,13 +84,23 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startNewGame(drawCount: Int = _uiState.value.preferredDrawCount) {
+        val newGame = SolitaireEngine.newGame(drawCount)
+        initialDeal = newGame
+        beginDeal(newGame)
+    }
+
+    /** Replays the current shuffle from its starting layout; the abandoned attempt counts as unfinished. */
+    fun restartDeal() {
+        beginDeal(initialDeal ?: return)
+    }
+
+    private fun beginDeal(deal: GameState) {
         recordLossIfUnfinished()
         history.clear()
         hasRecordedResult = false
-        val newGame = SolitaireEngine.newGame(drawCount)
         _uiState.update {
             it.copy(
-                game = newGame,
+                game = deal,
                 canUndo = false,
                 canAutoComplete = false,
                 isAutoCompleting = false,

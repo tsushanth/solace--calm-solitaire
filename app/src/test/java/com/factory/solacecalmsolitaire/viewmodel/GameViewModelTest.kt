@@ -165,6 +165,40 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `restartDeal restores the original layout and records the abandoned attempt once`() = runTest {
+        val viewModel = createViewModel()
+        try {
+            runCurrent()
+            val original = viewModel.uiState.value.game
+
+            repeat(3) { viewModel.onStockTap() }
+            viewModel.requestUndo()
+            viewModel.onStockTap()
+            assertTrue(viewModel.uiState.value.game.moves > 0)
+
+            viewModel.restartDeal()
+            runCurrent()
+
+            val state = viewModel.uiState.value
+            assertEquals(original.tableau, state.game.tableau)
+            assertEquals(original.stock, state.game.stock)
+            assertEquals(original.waste, state.game.waste)
+            assertEquals(original.foundations, state.game.foundations)
+            assertEquals(0, state.game.moves)
+            assertEquals(0, state.game.score)
+            assertFalse(state.canUndo)
+            assertEquals(FREE_UNDO_LIMIT, state.freeUndosRemaining)
+
+            // Restarting again with no moves played records nothing more.
+            viewModel.restartDeal()
+            runCurrent()
+            coVerify(exactly = 1) { statsRepository.recordResult(match { !it.won }) }
+        } finally {
+            viewModel.pauseTimer()
+        }
+    }
+
+    @Test
     fun `first launch paywall shows for free users who have not seen it`() = runTest {
         val viewModel = createViewModel()
         viewModel.uiState.test {
