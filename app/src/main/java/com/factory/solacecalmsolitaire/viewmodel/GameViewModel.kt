@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.util.TimeZone
-import kotlin.random.Random
 
 private const val MILLIS_PER_DAY = 86_400_000L
 
@@ -95,7 +94,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         epochDay: Long = localEpochDay(),
         drawCount: Int = _uiState.value.preferredDrawCount
     ) {
-        startGame(SolitaireEngine.newGame(drawCount, Random(epochDay)), isDailyDeal = true)
+        startGame(SolitaireEngine.newSeededGame(drawCount, seed = epochDay), isDailyDeal = true)
     }
 
     private fun startGame(newGame: GameState, isDailyDeal: Boolean) {

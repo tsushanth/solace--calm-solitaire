@@ -90,6 +90,8 @@ fun GameScreen(
     var showSettings by remember { mutableStateOf(false) }
     var showStats by remember { mutableStateOf(false) }
     var showNewGameConfirm by remember { mutableStateOf(false) }
+    // Which deal the confirm dialog's Confirm button starts: the one the user asked for.
+    var confirmStartsDailyDeal by remember { mutableStateOf(false) }
     var winDialogDismissed by remember { mutableStateOf(false) }
     var paywallTrigger by remember { mutableStateOf<PaywallTrigger?>(null) }
 
@@ -183,6 +185,7 @@ fun GameScreen(
     fun requestNewGame() {
         tapFeedback()
         if (game.moves > 0 && !game.isWon) {
+            confirmStartsDailyDeal = false
             showNewGameConfirm = true
         } else {
             winDialogDismissed = false
@@ -193,7 +196,7 @@ fun GameScreen(
     fun requestDailyDeal() {
         tapFeedback()
         if (game.moves > 0 && !game.isWon) {
-            // The confirm dialog offers Daily Deal alongside a random new game.
+            confirmStartsDailyDeal = true
             showNewGameConfirm = true
         } else {
             winDialogDismissed = false
@@ -343,7 +346,7 @@ fun GameScreen(
                         tapFeedback()
                         showNewGameConfirm = false
                         winDialogDismissed = false
-                        gameViewModel.startNewGame()
+                        if (confirmStartsDailyDeal) gameViewModel.startDailyDeal() else gameViewModel.startNewGame()
                     }) { Text(stringResource(R.string.action_confirm)) }
                 },
                 dismissButton = {
@@ -351,12 +354,15 @@ fun GameScreen(
                         TextButton(onClick = { showNewGameConfirm = false }) {
                             Text(stringResource(R.string.action_cancel))
                         }
-                        TextButton(onClick = {
-                            tapFeedback()
-                            showNewGameConfirm = false
-                            winDialogDismissed = false
-                            gameViewModel.startDailyDeal()
-                        }) { Text(stringResource(R.string.action_daily_deal)) }
+                        // From New Game, also offer today's shared deal as an alternative.
+                        if (!confirmStartsDailyDeal) {
+                            TextButton(onClick = {
+                                tapFeedback()
+                                showNewGameConfirm = false
+                                winDialogDismissed = false
+                                gameViewModel.startDailyDeal()
+                            }) { Text(stringResource(R.string.action_daily_deal)) }
+                        }
                     }
                 }
             )
