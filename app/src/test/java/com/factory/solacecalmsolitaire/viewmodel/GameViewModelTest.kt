@@ -347,6 +347,25 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `four-color suits setting flows to uiState and toggling persists`() = runTest {
+        val viewModel = createViewModel()
+        try {
+            runCurrent()
+            assertFalse(viewModel.uiState.value.fourColorSuits)
+
+            settingsFlow.value = GameSettings(fourColorSuits = true)
+            runCurrent()
+            assertTrue(viewModel.uiState.value.fourColorSuits)
+
+            viewModel.setFourColorSuits(false)
+            runCurrent()
+            coVerify { app.settingsDataStore.setFourColorSuits(false) }
+        } finally {
+            viewModel.pauseTimer()
+        }
+    }
+
+    @Test
     fun `changing draw count with no moves played redeals immediately`() = runTest {
         val viewModel = createViewModel()
         try {

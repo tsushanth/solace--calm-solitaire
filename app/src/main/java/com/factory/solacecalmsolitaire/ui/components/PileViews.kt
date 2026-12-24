@@ -229,10 +229,17 @@ fun FoundationPileView(
         contentAlignment = Alignment.Center
     ) {
         if (cards.isEmpty()) {
+            val fourColor = LocalFourColorSuits.current
+            // Spades stay a faint white so the hint shows on dark felt; other suits use their card color.
+            val hintColor = if (suitHint == Suit.SPADES || (!fourColor && !suitHint.isRed)) {
+                Color.White.copy(alpha = 0.3f)
+            } else {
+                suitColor(suitHint, fourColor).copy(alpha = 0.35f)
+            }
             EmptyPileSlot(contentDescription = stringResource(R.string.cd_foundation_empty, suitHint.fullName)) {
                 Text(
                     text = suitHint.symbol,
-                    color = if (suitHint.isRed) Color(0xFFC1442E).copy(alpha = 0.35f) else Color.White.copy(alpha = 0.3f),
+                    color = hintColor,
                     fontSize = 26.sp
                 )
             }
