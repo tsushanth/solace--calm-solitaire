@@ -82,6 +82,7 @@ fun GameScreen(
 ) {
     val uiState by gameViewModel.uiState.collectAsStateWithLifecycle()
     val summary by statsViewModel.summary.collectAsStateWithLifecycle()
+    val statsMode by statsViewModel.mode.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
     val dragController = remember { DragController() }
     var boardOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -356,6 +357,8 @@ fun GameScreen(
     if (showStats) {
         StatsSheet(
             summary = summary,
+            mode = statsMode,
+            onModeChange = statsViewModel::setMode,
             isPremium = uiState.isPremium,
             hapticsEnabled = uiState.hapticsEnabled,
             onClear = statsViewModel::clearHistory,
