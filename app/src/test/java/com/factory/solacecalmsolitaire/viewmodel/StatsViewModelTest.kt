@@ -64,6 +64,20 @@ class StatsViewModelTest {
     }
 
     @Test
+    fun `selecting a mode switches the summary to that draw count`() = runTest {
+        every { statsRepository.observeSummary(3) } returns MutableStateFlow(StatsSummary(gamesPlayed = 2))
+        val viewModel = StatsViewModel(app)
+        assertEquals(StatsMode.ALL, viewModel.mode.value)
+
+        viewModel.summary.test {
+            assertEquals(StatsSummary(), awaitItem())
+
+            viewModel.setMode(StatsMode.DRAW_THREE)
+            assertEquals(2, awaitItem().gamesPlayed)
+        }
+    }
+
+    @Test
     fun `clearHistory delegates to the repository`() {
         val viewModel = StatsViewModel(app)
 

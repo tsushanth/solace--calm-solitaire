@@ -9,7 +9,9 @@ class StatsRepository(private val dao: GameResultDao) {
 
     fun observeResults(): Flow<List<GameResultEntity>> = dao.observeAll()
 
-    fun observeSummary(): Flow<StatsSummary> = observeResults().map { results ->
+    /** Summarises results, limited to games with [drawCount] when it is not null. */
+    fun observeSummary(drawCount: Int? = null): Flow<StatsSummary> = observeResults().map { all ->
+        val results = if (drawCount == null) all else all.filter { it.drawCount == drawCount }
         if (results.isEmpty()) return@map StatsSummary()
 
         val gamesPlayed = results.size
