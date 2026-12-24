@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -18,29 +19,43 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.factory.solacecalmsolitaire.model.Card
+import com.factory.solacecalmsolitaire.model.Suit
 import com.factory.solacecalmsolitaire.ui.theme.CardBack
 import com.factory.solacecalmsolitaire.ui.theme.CardBackAccent
 import com.factory.solacecalmsolitaire.ui.theme.CardBlack
+import com.factory.solacecalmsolitaire.ui.theme.CardBlue
 import com.factory.solacecalmsolitaire.ui.theme.CardDimens
+import com.factory.solacecalmsolitaire.ui.theme.CardGreen
 import com.factory.solacecalmsolitaire.ui.theme.CardRed
 import com.factory.solacecalmsolitaire.ui.theme.CardWhite
+
+/** When true, each suit gets its own color instead of red/black. Provided by GameScreen. */
+val LocalFourColorSuits = staticCompositionLocalOf { false }
+
+fun suitColor(suit: Suit, fourColor: Boolean): Color = when {
+    fourColor && suit == Suit.DIAMONDS -> CardBlue
+    fourColor && suit == Suit.CLUBS -> CardGreen
+    suit.isRed -> CardRed
+    else -> CardBlack
+}
 
 @Composable
 fun PlayingCardView(
     card: Card,
     modifier: Modifier = Modifier,
-    highlighted: Boolean = false
+    highlighted: Boolean = false,
+    fourColor: Boolean = LocalFourColorSuits.current
 ) {
     if (card.isFaceUp) {
-        CardFace(card = card, highlighted = highlighted, modifier = modifier)
+        CardFace(card = card, highlighted = highlighted, fourColor = fourColor, modifier = modifier)
     } else {
         CardBackView(modifier = modifier)
     }
 }
 
 @Composable
-private fun CardFace(card: Card, highlighted: Boolean, modifier: Modifier = Modifier) {
-    val suitColor = if (card.isRed) CardRed else CardBlack
+private fun CardFace(card: Card, highlighted: Boolean, fourColor: Boolean, modifier: Modifier = Modifier) {
+    val suitColor = suitColor(card.suit, fourColor)
     Box(
         modifier = modifier
             .size(width = CardDimens.WIDTH, height = CardDimens.HEIGHT)
