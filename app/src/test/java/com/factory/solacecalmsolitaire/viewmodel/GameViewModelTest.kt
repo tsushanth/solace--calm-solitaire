@@ -439,4 +439,20 @@ class GameViewModelTest {
             viewModel.pauseTimer()
         }
     }
+
+    @Test
+    fun `startDailyDeal uses the given draw count over the stored preference`() = runTest {
+        val viewModel = createViewModel()
+        try {
+            runCurrent()
+            assertEquals(3, viewModel.uiState.value.preferredDrawCount)
+
+            viewModel.startDailyDeal(epochDay = 20_000L, drawCount = 1)
+            val state = viewModel.uiState.value
+            assertTrue(state.isDailyDeal)
+            assertEquals(1, state.game.drawCount)
+        } finally {
+            viewModel.pauseTimer()
+        }
+    }
 }

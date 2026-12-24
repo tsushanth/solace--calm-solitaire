@@ -64,7 +64,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.update { it.copy(isLoading = false) }
                 } else if (current.game.drawCount != settings.drawCount && current.game.moves == 0) {
                     // Nothing played yet, so apply the new draw mode right away.
-                    if (current.isDailyDeal) startDailyDeal() else startNewGame(settings.drawCount)
+                    if (current.isDailyDeal) startDailyDeal(drawCount = settings.drawCount) else startNewGame(settings.drawCount)
                 }
             }
         }
@@ -91,8 +91,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Deals the shared shuffle for the given local day; same day, same deal for everyone. */
-    fun startDailyDeal(epochDay: Long = localEpochDay()) {
-        val drawCount = _uiState.value.preferredDrawCount
+    fun startDailyDeal(
+        epochDay: Long = localEpochDay(),
+        drawCount: Int = _uiState.value.preferredDrawCount
+    ) {
         startGame(SolitaireEngine.newGame(drawCount, Random(epochDay)), isDailyDeal = true)
     }
 
