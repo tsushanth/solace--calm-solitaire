@@ -411,4 +411,32 @@ class GameViewModelTest {
         runCurrent()
         assertEquals(42, viewModel.uiState.value.game.elapsedSeconds)
     }
+
+    @Test
+    fun `startDailyDeal gives the same deal on the same day and a new one on another day`() = runTest {
+        val viewModel = createViewModel()
+        try {
+            runCurrent()
+            assertFalse(viewModel.uiState.value.isDailyDeal)
+
+            viewModel.startDailyDeal(epochDay = 20_000L)
+            val first = viewModel.uiState.value
+            assertTrue(first.isDailyDeal)
+            assertEquals(3, first.game.drawCount)
+
+            viewModel.startDailyDeal(epochDay = 20_000L)
+            val again = viewModel.uiState.value.game
+            assertEquals(first.game.tableau, again.tableau)
+            assertEquals(first.game.stock, again.stock)
+
+            viewModel.startDailyDeal(epochDay = 20_001L)
+            val nextDay = viewModel.uiState.value.game
+            assertFalse(first.game.tableau == nextDay.tableau && first.game.stock == nextDay.stock)
+
+            viewModel.startNewGame()
+            assertFalse(viewModel.uiState.value.isDailyDeal)
+        } finally {
+            viewModel.pauseTimer()
+        }
+    }
 }

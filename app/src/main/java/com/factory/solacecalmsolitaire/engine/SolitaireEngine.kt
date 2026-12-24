@@ -4,6 +4,7 @@ import com.factory.solacecalmsolitaire.model.Card
 import com.factory.solacecalmsolitaire.model.PileId
 import com.factory.solacecalmsolitaire.model.Rank
 import com.factory.solacecalmsolitaire.model.freshDeck
+import kotlin.random.Random
 
 /**
  * Pure, side-effect-free rules engine for Klondike Solitaire.
@@ -19,8 +20,9 @@ object SolitaireEngine {
     private const val SCORE_FOUNDATION_TO_TABLEAU = -10
     private const val SCORE_STOCK_RECYCLE = -2
 
-    fun newGame(drawCount: Int): GameState {
-        val deck = freshDeck().shuffled()
+    /** Pass a seeded [random] to get a reproducible deal (e.g. the Daily Deal). */
+    fun newGame(drawCount: Int, random: Random = Random.Default): GameState {
+        val deck = freshDeck().shuffled(random)
         val tableau = MutableList(TABLEAU_COUNT) { mutableListOf<Card>() }
         var cursor = 0
         for (col in 0 until TABLEAU_COUNT) {

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -189,6 +190,17 @@ fun GameScreen(
         }
     }
 
+    fun requestDailyDeal() {
+        tapFeedback()
+        if (game.moves > 0 && !game.isWon) {
+            // The confirm dialog offers Daily Deal alongside a random new game.
+            showNewGameConfirm = true
+        } else {
+            winDialogDismissed = false
+            gameViewModel.startDailyDeal()
+        }
+    }
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -205,11 +217,23 @@ fun GameScreen(
                 canUndo = uiState.canUndo,
                 canAutoComplete = uiState.canAutoComplete && uiState.autoCompleteEnabled,
                 onNewGame = ::requestNewGame,
+                onDailyDeal = ::requestDailyDeal,
                 onUndo = ::handleUndo,
                 onAutoComplete = ::handleAutoComplete,
                 onStats = { showStats = true },
                 onSettings = { showSettings = true }
             )
+
+            if (uiState.isDailyDeal) {
+                Text(
+                    text = stringResource(R.string.label_daily_deal),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -323,8 +347,16 @@ fun GameScreen(
                     }) { Text(stringResource(R.string.action_confirm)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showNewGameConfirm = false }) {
-                        Text(stringResource(R.string.action_cancel))
+                    Row {
+                        TextButton(onClick = { showNewGameConfirm = false }) {
+                            Text(stringResource(R.string.action_cancel))
+                        }
+                        TextButton(onClick = {
+                            tapFeedback()
+                            showNewGameConfirm = false
+                            winDialogDismissed = false
+                            gameViewModel.startDailyDeal()
+                        }) { Text(stringResource(R.string.action_daily_deal)) }
                     }
                 }
             )
@@ -382,6 +414,7 @@ private fun GameTopBar(
     canUndo: Boolean,
     canAutoComplete: Boolean,
     onNewGame: () -> Unit,
+    onDailyDeal: () -> Unit,
     onUndo: () -> Unit,
     onAutoComplete: () -> Unit,
     onStats: () -> Unit,
@@ -396,6 +429,9 @@ private fun GameTopBar(
     ) {
         IconButton(onClick = onNewGame) {
             Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.action_new_game))
+        }
+        IconButton(onClick = onDailyDeal) {
+            Icon(Icons.Filled.Today, contentDescription = stringResource(R.string.action_daily_deal))
         }
         IconButton(onClick = onUndo, enabled = canUndo) {
             Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.action_undo))
