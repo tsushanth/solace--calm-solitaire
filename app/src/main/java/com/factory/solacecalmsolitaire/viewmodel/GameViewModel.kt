@@ -21,6 +21,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.util.TimeZone
+
+private const val MILLIS_PER_DAY = 86_400_000L
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
 
@@ -52,6 +55,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         feltTheme = settings.feltTheme,
                         dynamicColorEnabled = settings.dynamicColorEnabled,
                         calmMode = settings.calmMode,
+                        fourColorSuits = settings.fourColorSuits,
                         preferredDrawCount = settings.drawCount
                     )
                 }
@@ -61,7 +65,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     _uiState.update { it.copy(isLoading = false) }
                 } else if (current.game.drawCount != settings.drawCount && current.game.moves == 0) {
                     // Nothing played yet, so apply the new draw mode right away.
-                    startNewGame(settings.drawCount)
+                    if (current.isDailyDeal) startDailyDeal(drawCount = settings.drawCount) else startNewGame(settings.drawCount)
                 }
             }
         }
@@ -84,23 +88,34 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun startNewGame(drawCount: Int = _uiState.value.preferredDrawCount) {
-        val newGame = SolitaireEngine.newGame(drawCount)
-        initialDeal = newGame
-        beginDeal(newGame)
+        startGame(SolitaireEngine.newGame(drawCount), isDailyDeal = false)
     }
 
-    /** Replays the current shuffle from its starting layout; the abandoned attempt counts as unfinished. */
+    /** Deals the shared shuffle for the given local day; same day, same deal for everyone. */
+    fun startDailyDeal(
+        epochDay: Long = localEpochDay(),
+        drawCount: Int = _uiState.value.preferredDrawCount
+    ) {
+        startGame(SolitaireEngine.newSeededGame(drawCount, seed = epochDay), isDailyDeal = true)
+    }
+
+    /**
+     * Replays the current shuffle from its starting layout; the abandoned attempt counts as
+     * unfinished. A restarted Daily Deal is still the Daily Deal.
+     */
     fun restartDeal() {
-        beginDeal(initialDeal ?: return)
+        startGame(initialDeal ?: return, isDailyDeal = _uiState.value.isDailyDeal)
     }
 
-    private fun beginDeal(deal: GameState) {
+    private fun startGame(newGame: GameState, isDailyDeal: Boolean) {
         recordLossIfUnfinished()
+        initialDeal = newGame
         history.clear()
         hasRecordedResult = false
         _uiState.update {
             it.copy(
-                game = deal,
+                game = newGame,
+                isDailyDeal = isDailyDeal,
                 canUndo = false,
                 canAutoComplete = false,
                 isAutoCompleting = false,
@@ -215,6 +230,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { settingsDataStore.setCalmMode(enabled) }
     }
 
+    fun setFourColorSuits(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setFourColorSuits(enabled) }
+    }
+
     private fun applyIfChanged(newState: GameState?) {
         if (newState == null) return
         history.addLast(_uiState.value.game)
@@ -283,6 +302,12 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 )
             )
         }
+    }
+
+    /** Days since 1970-01-01 in the device's local time zone (java.time needs API 26). */
+    private fun localEpochDay(): Long {
+        val now = System.currentTimeMillis()
+        return Math.floorDiv(now + TimeZone.getDefault().getOffset(now), MILLIS_PER_DAY)
     }
 
     override fun onCleared() {

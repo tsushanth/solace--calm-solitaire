@@ -16,6 +16,8 @@
     <string name="action_play_again">Play Again</string>
     <string name="action_close">Close</string>
     <string name="action_clear_stats">Clear Statistics</string>
+    <string name="action_daily_deal">Daily Deal</string>
+    <string name="label_daily_deal">Daily Deal · today\'s shared shuffle</string>
 
     <string name="dialog_new_game_title">Start a new game?</string>
     <string name="dialog_new_game_message">Your current progress will be lost.</string>
@@ -24,6 +26,7 @@
 
     <string name="win_title">You Won!</string>
     <string name="win_message">Solved in %1$d moves — %2$s</string>
+    <string name="win_message_calm">Solved in %1$d moves</string>
     <string name="win_score">Final score: %1$d</string>
 
     <string name="settings_title">Settings</string>
@@ -34,10 +37,12 @@
     <string name="settings_haptics">Vibration</string>
     <string name="settings_auto_complete">Auto-complete when possible</string>
     <string name="settings_dynamic_color">Use wallpaper colors (Material You)</string>
+    <string name="settings_four_color_suits">Four-color suits</string>
     <string name="settings_calm_mode">Calm mode: hide score and time while playing (stats still saved)</string>
     <string name="settings_felt_theme">Table Felt</string>
 
     <string name="stats_title">Statistics</string>
+    <string name="stats_filter_all">All</string>
     <string name="stats_games_played">Games played</string>
     <string name="stats_games_won">Games won</string>
     <string name="stats_win_percentage">Win rate</string>
@@ -55,7 +60,7 @@
     <string name="cd_waste_pile_empty">Waste pile, empty</string>
     <string name="cd_foundation_empty">Empty foundation pile for %1$s</string>
     <string name="cd_tableau_empty">Empty tableau pile</string>
-    <string name="cd_double_tap_to_foundation">Double tap to move to a foundation</string>
+    <string name="cd_double_tap_to_move">Double tap to move this card</string>
     <string name="cd_felt_theme_option">%1$s felt</string>
     <string name="paywall_connecting">Connecting to Google Play…</string>
 

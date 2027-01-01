@@ -64,7 +64,7 @@ private fun DraggableCard(
     val isBeingDragged = dragController.isDragging &&
         dragController.source == pileId &&
         index >= dragController.sourceIndex
-    val tapHint = stringResource(R.string.cd_double_tap_to_foundation)
+    val tapHint = stringResource(R.string.cd_double_tap_to_move)
 
     Box(
         modifier = modifier
@@ -229,10 +229,17 @@ fun FoundationPileView(
         contentAlignment = Alignment.Center
     ) {
         if (cards.isEmpty()) {
+            val fourColor = LocalFourColorSuits.current
+            // Spades stay a faint white so the hint shows on dark felt; other suits use their card color.
+            val hintColor = if (suitHint == Suit.SPADES || (!fourColor && !suitHint.isRed)) {
+                Color.White.copy(alpha = 0.3f)
+            } else {
+                suitColor(suitHint, fourColor).copy(alpha = 0.35f)
+            }
             EmptyPileSlot(contentDescription = stringResource(R.string.cd_foundation_empty, suitHint.fullName)) {
                 Text(
                     text = suitHint.symbol,
-                    color = if (suitHint.isRed) Color(0xFFC1442E).copy(alpha = 0.35f) else Color.White.copy(alpha = 0.3f),
+                    color = hintColor,
                     fontSize = 26.sp
                 )
             }
@@ -293,7 +300,7 @@ fun TableauPileView(
                     interactive = card.isFaceUp,
                     modifier = Modifier.offset(y = offsets[i]),
                     onTap = { onTap(i) },
-                    tapPerformsAction = i == cards.lastIndex,
+                    tapPerformsAction = card.isFaceUp,
                     onDrop = onDrop,
                     onDragStart = onDragStart
                 )

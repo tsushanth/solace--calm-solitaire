@@ -10,6 +10,9 @@ val FeltGreenSurface = Color(0xFF12503A)
 val CardWhite = Color(0xFFFBF7EF)
 val CardRed = Color(0xFFC1442E)
 val CardBlack = Color(0xFF262521)
+// Four-color suits: diamonds blue, clubs green. Both are over 4.5:1 on CardWhite.
+val CardBlue = Color(0xFF1F5FBF)
+val CardGreen = Color(0xFF1E6B2A)
 val CardBack = Color(0xFF2C6E8F)
 val CardBackAccent = Color(0xFF3F8CB0)
 
