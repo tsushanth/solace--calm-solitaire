@@ -13,6 +13,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -32,11 +35,14 @@ import com.factory.solacecalmsolitaire.R
 import com.factory.solacecalmsolitaire.data.repository.StatsSummary
 import com.factory.solacecalmsolitaire.ui.components.LockIcon
 import com.factory.solacecalmsolitaire.ui.components.ProBadge
+import com.factory.solacecalmsolitaire.viewmodel.StatsMode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsSheet(
     summary: StatsSummary,
+    mode: StatsMode,
+    onModeChange: (StatsMode) -> Unit,
     isPremium: Boolean,
     hapticsEnabled: Boolean,
     onClear: () -> Unit,
@@ -57,6 +63,22 @@ fun StatsSheet(
                 .navigationBarsPadding()
         ) {
             Text(stringResource(R.string.stats_title), style = MaterialTheme.typography.titleLarge)
+            Spacer(modifier = Modifier.height(16.dp))
+
+            val modeLabels = listOf(
+                StatsMode.ALL to stringResource(R.string.stats_filter_all),
+                StatsMode.DRAW_ONE to stringResource(R.string.settings_draw_one),
+                StatsMode.DRAW_THREE to stringResource(R.string.settings_draw_three)
+            )
+            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                modeLabels.forEachIndexed { index, (option, label) ->
+                    SegmentedButton(
+                        selected = mode == option,
+                        onClick = { tapFeedback(); onModeChange(option) },
+                        shape = SegmentedButtonDefaults.itemShape(index, modeLabels.size)
+                    ) { Text(label) }
+                }
+            }
             Spacer(modifier = Modifier.height(16.dp))
 
             if (summary.gamesPlayed == 0) {
