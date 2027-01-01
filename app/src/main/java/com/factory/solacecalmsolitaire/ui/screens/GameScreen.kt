@@ -33,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,6 +59,7 @@ import com.factory.solacecalmsolitaire.model.Suit
 import com.factory.solacecalmsolitaire.premium.PaywallTrigger
 import com.factory.solacecalmsolitaire.ui.components.DragController
 import com.factory.solacecalmsolitaire.ui.components.FoundationPileView
+import com.factory.solacecalmsolitaire.ui.components.LocalFourColorSuits
 import com.factory.solacecalmsolitaire.ui.components.PlayingCardView
 import com.factory.solacecalmsolitaire.ui.components.StockPileView
 import com.factory.solacecalmsolitaire.ui.components.TableauPileView
@@ -205,6 +207,7 @@ fun GameScreen(
         }
     }
 
+    CompositionLocalProvider(LocalFourColorSuits provides uiState.fourColorSuits) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -369,6 +372,7 @@ fun GameScreen(
             )
         }
     }
+    }
 
     if (showSettings) {
         SettingsSheet(
@@ -380,6 +384,7 @@ fun GameScreen(
             feltTheme = uiState.feltTheme,
             dynamicColorEnabled = uiState.dynamicColorEnabled,
             calmMode = uiState.calmMode,
+            fourColorSuits = uiState.fourColorSuits,
             onDrawCountChange = ::handleDrawCountChange,
             onSoundChange = gameViewModel::setSoundEnabled,
             onHapticsChange = gameViewModel::setHapticsEnabled,
@@ -387,6 +392,7 @@ fun GameScreen(
             onFeltThemeChange = ::handleFeltThemeChange,
             onDynamicColorChange = gameViewModel::setDynamicColorEnabled,
             onCalmModeChange = gameViewModel::setCalmMode,
+            onFourColorSuitsChange = gameViewModel::setFourColorSuits,
             onUpgrade = { paywallTrigger = PaywallTrigger.SETTINGS_UPGRADE },
             onDismiss = { showSettings = false }
         )
