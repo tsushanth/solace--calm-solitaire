@@ -35,6 +35,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         (application as SolaceApplication).premiumManager
 
     private val history = ArrayDeque<GameState>()
+    private var initialDeal: GameState? = null
 
     private val _uiState = MutableStateFlow(GameUiState())
     val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
@@ -98,8 +99,17 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         startGame(SolitaireEngine.newSeededGame(drawCount, seed = epochDay), isDailyDeal = true)
     }
 
+    /**
+     * Replays the current shuffle from its starting layout; the abandoned attempt counts as
+     * unfinished. A restarted Daily Deal is still the Daily Deal.
+     */
+    fun restartDeal() {
+        startGame(initialDeal ?: return, isDailyDeal = _uiState.value.isDailyDeal)
+    }
+
     private fun startGame(newGame: GameState, isDailyDeal: Boolean) {
         recordLossIfUnfinished()
+        initialDeal = newGame
         history.clear()
         hasRecordedResult = false
         _uiState.update {

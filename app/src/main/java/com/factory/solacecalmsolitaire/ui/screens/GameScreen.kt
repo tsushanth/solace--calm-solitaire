@@ -368,6 +368,12 @@ fun GameScreen(
                             }) { Text(stringResource(R.string.action_daily_deal)) }
                         }
                     }
+                    TextButton(onClick = {
+                        tapFeedback()
+                        showNewGameConfirm = false
+                        winDialogDismissed = false
+                        gameViewModel.restartDeal()
+                    }) { Text(stringResource(R.string.action_restart_deal)) }
                 }
             )
         }
