@@ -55,6 +55,7 @@ fun SettingsSheet(
     feltTheme: FeltTheme,
     dynamicColorEnabled: Boolean,
     calmMode: Boolean,
+    fourColorSuits: Boolean,
     onDrawCountChange: (Int) -> Unit,
     onSoundChange: (Boolean) -> Unit,
     onHapticsChange: (Boolean) -> Unit,
@@ -62,6 +63,7 @@ fun SettingsSheet(
     onFeltThemeChange: (FeltTheme) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onCalmModeChange: (Boolean) -> Unit,
+    onFourColorSuitsChange: (Boolean) -> Unit,
     onUpgrade: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -141,6 +143,11 @@ fun SettingsSheet(
                 label = stringResource(R.string.settings_calm_mode),
                 checked = calmMode,
                 onChange = { onCalmModeChange(it); tapFeedback() }
+            )
+            SettingsToggleRow(
+                label = stringResource(R.string.settings_four_color_suits),
+                checked = fourColorSuits,
+                onChange = { onFourColorSuitsChange(it); tapFeedback() }
             )
             PremiumToggleRow(
                 label = stringResource(R.string.settings_auto_complete),

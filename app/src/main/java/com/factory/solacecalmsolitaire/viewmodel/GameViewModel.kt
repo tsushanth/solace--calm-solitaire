@@ -54,6 +54,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                         feltTheme = settings.feltTheme,
                         dynamicColorEnabled = settings.dynamicColorEnabled,
                         calmMode = settings.calmMode,
+                        fourColorSuits = settings.fourColorSuits,
                         preferredDrawCount = settings.drawCount
                     )
                 }
@@ -217,6 +218,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setCalmMode(enabled: Boolean) {
         viewModelScope.launch { settingsDataStore.setCalmMode(enabled) }
+    }
+
+    fun setFourColorSuits(enabled: Boolean) {
+        viewModelScope.launch { settingsDataStore.setFourColorSuits(enabled) }
     }
 
     private fun applyIfChanged(newState: GameState?) {
