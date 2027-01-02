@@ -2,6 +2,7 @@ package com.factory.solacecalmsolitaire.billing
 
 import android.app.Activity
 import android.content.Context
+import android.text.TextUtils
 import app.cash.turbine.test
 import com.android.billingclient.api.AcknowledgePurchaseParams
 import com.android.billingclient.api.BillingClient
@@ -30,6 +31,8 @@ import io.mockk.mockkStatic
 import io.mockk.slot
 import io.mockk.unmockkStatic
 import io.mockk.verify
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -39,6 +42,13 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
+/**
+ * BillingManager launches its work on Dispatchers.Main, which [MainDispatcherRule] replaces with a
+ * StandardTestDispatcher shared with runTest, so tests call runCurrent() to let that work run.
+ * Purchase parses its JSON with org.json, which is a stub in the plain JVM android.jar; the real
+ * org.json test dependency in app/build.gradle.kts makes purchase(...) fixtures carry their products.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
 class BillingManagerTest {
 
     @get:Rule
@@ -121,6 +131,7 @@ class BillingManagerTest {
             PurchasesResult(okResult(), listOf(purchase(BillingProducts.YEARLY)))
 
         connectSuccessfully()
+        runCurrent() // the post-connect product/purchase queries launch on the test Main dispatcher
 
         assertEquals(BillingConnectionState.CONNECTED, billingManager.connectionState.value)
         assertTrue(BillingProducts.YEARLY in billingManager.productDetails.value)
@@ -159,6 +170,7 @@ class BillingManagerTest {
         coEvery { billingClient.acknowledgePurchase(any()) } returns okResult()
 
         connectSuccessfully()
+        runCurrent() // the post-connect product/purchase queries launch on the test Main dispatcher
 
         coVerify { billingClient.acknowledgePurchase(any<AcknowledgePurchaseParams>()) }
         assertTrue(BillingProducts.LIFETIME in billingManager.ownedProductIds.value)
@@ -171,6 +183,7 @@ class BillingManagerTest {
             PurchasesResult(okResult(), listOf(purchase(BillingProducts.SMALL_TIP)))
 
         connectSuccessfully()
+        runCurrent() // the post-connect product/purchase queries launch on the test Main dispatcher
 
         assertFalse(BillingProducts.SMALL_TIP in billingManager.ownedProductIds.value)
     }
@@ -181,6 +194,7 @@ class BillingManagerTest {
         coEvery { billingClient.queryPurchasesAsync(any<QueryPurchasesParams>()) } throws RuntimeException("network down")
 
         connectSuccessfully()
+        runCurrent() // the post-connect product/purchase queries launch on the test Main dispatcher
 
         assertFalse(billingManager.hasSyncedOnce.value)
         assertTrue(billingManager.ownedProductIds.value.isEmpty())
@@ -208,11 +222,20 @@ class BillingManagerTest {
             ProductDetailsResult(okResult(), listOf(productDetails))
         coEvery { billingClient.queryPurchasesAsync(any<QueryPurchasesParams>()) } returns PurchasesResult(okResult(), emptyList())
         connectSuccessfully()
+        runCurrent() // the post-connect product/purchase queries launch on the test Main dispatcher
 
-        val activity = mockk<Activity>(relaxed = true)
-        billingManager.launchPurchaseFlow(activity, BillingProducts.MONTHLY)
+        // BillingFlowParams.build() validates with TextUtils.isEmpty, which the plain JVM
+        // android.jar stubs to return false; give it the real behaviour for this call.
+        mockkStatic(TextUtils::class)
+        every { TextUtils.isEmpty(any()) } answers { firstArg<CharSequence?>().isNullOrEmpty() }
+        try {
+            val activity = mockk<Activity>(relaxed = true)
+            billingManager.launchPurchaseFlow(activity, BillingProducts.MONTHLY)
 
-        verify { billingClient.launchBillingFlow(activity, any()) }
+            verify { billingClient.launchBillingFlow(activity, any()) }
+        } finally {
+            unmockkStatic(TextUtils::class)
+        }
     }
 
     // ---- onPurchasesUpdated ----
@@ -265,11 +288,18 @@ class BillingManagerTest {
         coEvery { billingClient.queryProductDetails(any()) } returns ProductDetailsResult(okResult(), emptyList())
         coEvery { billingClient.queryPurchasesAsync(any<QueryPurchasesParams>()) } returns PurchasesResult(okResult(), emptyList())
 
+        // The re-sync only queries Play while connected, so connect first. Connecting already
+        // runs one sync (one SUBS + one INAPP query); the re-sync must add a second pair.
+        connectSuccessfully()
+        runCurrent()
+        coVerify(exactly = 2) { billingClient.queryPurchasesAsync(any<QueryPurchasesParams>()) }
+
         billingManager.purchaseEvents.test {
             billingManager.onPurchasesUpdated(okResult(BillingResponseCode.ITEM_ALREADY_OWNED), null)
             assertEquals(PurchaseResult.AlreadyOwned, awaitItem())
         }
-        coVerify { billingClient.queryPurchasesAsync(any<QueryPurchasesParams>()) }
+        runCurrent()
+        coVerify(exactly = 4) { billingClient.queryPurchasesAsync(any<QueryPurchasesParams>()) }
     }
 
     @Test
