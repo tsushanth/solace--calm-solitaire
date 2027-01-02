@@ -1,6 +1,8 @@
 package com.factory.solacecalmsolitaire.premium
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -31,7 +33,9 @@ private val Context.premiumDataStore by preferencesDataStore(name = "solace_prem
  */
 class PremiumManager(
     private val context: Context,
-    private val billingManager: BillingManager
+    private val billingManager: BillingManager,
+    /** Cache store; tests pass a fresh one so state cannot leak between them. */
+    private val dataStore: DataStore<Preferences> = context.premiumDataStore
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -42,7 +46,7 @@ class PremiumManager(
     }
 
     private val cachedIsPremium: Flow<Boolean> =
-        context.premiumDataStore.data.map { it[Keys.IS_PREMIUM] ?: false }
+        dataStore.data.map { it[Keys.IS_PREMIUM] ?: false }
 
     private val _isPremium = MutableStateFlow(false)
     val isPremium: StateFlow<Boolean> = _isPremium.asStateFlow()
@@ -58,7 +62,7 @@ class PremiumManager(
         .stateIn(scope, SharingStarted.WhileSubscribed(5000), null)
 
     val hasSeenInitialPaywall: Flow<Boolean> =
-        context.premiumDataStore.data.map { it[Keys.HAS_SEEN_INITIAL_PAYWALL] ?: false }
+        dataStore.data.map { it[Keys.HAS_SEEN_INITIAL_PAYWALL] ?: false }
 
     init {
         scope.launch {
@@ -85,7 +89,7 @@ class PremiumManager(
     }
 
     private suspend fun persist(isPremium: Boolean, tierProductId: String?) {
-        context.premiumDataStore.edit { prefs ->
+        dataStore.edit { prefs ->
             prefs[Keys.IS_PREMIUM] = isPremium
             if (tierProductId != null) {
                 prefs[Keys.ACTIVE_TIER] = tierProductId
@@ -96,6 +100,6 @@ class PremiumManager(
     }
 
     suspend fun markInitialPaywallSeen() {
-        context.premiumDataStore.edit { it[Keys.HAS_SEEN_INITIAL_PAYWALL] = true }
+        dataStore.edit { it[Keys.HAS_SEEN_INITIAL_PAYWALL] = true }
     }
 }

@@ -16,8 +16,10 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -29,6 +31,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @Config(application = TestSolaceApplication::class)
 class PaywallViewModelTest {
@@ -181,6 +184,9 @@ class PaywallViewModelTest {
     @Test
     fun `consumeMessage clears the current message`() = runTest {
         val viewModel = PaywallViewModel(app)
+        // Let init subscribe to purchaseEvents; the SharedFlow has no replay, so an emit
+        // before the collector starts would be dropped.
+        runCurrent()
 
         viewModel.message.test {
             assertNull(awaitItem())
@@ -193,9 +199,10 @@ class PaywallViewModelTest {
     }
 
     @Test
-    fun `markInitialPaywallSeen delegates to premium manager`() {
+    fun `markInitialPaywallSeen delegates to premium manager`() = runTest {
         val viewModel = PaywallViewModel(app)
         viewModel.markInitialPaywallSeen()
+        runCurrent() // markInitialPaywallSeen launches on the (standard) test Main dispatcher
 
         coVerify { premiumManager.markInitialPaywallSeen() }
     }
