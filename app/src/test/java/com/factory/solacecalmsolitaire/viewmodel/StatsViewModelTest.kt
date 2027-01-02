@@ -10,7 +10,9 @@ import com.factory.solacecalmsolitaire.util.MainDispatcherRule
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -19,6 +21,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(AndroidJUnit4::class)
 @Config(application = TestSolaceApplication::class)
 class StatsViewModelTest {
@@ -64,10 +67,25 @@ class StatsViewModelTest {
     }
 
     @Test
-    fun `clearHistory delegates to the repository`() {
+    fun `selecting a mode switches the summary to that draw count`() = runTest {
+        every { statsRepository.observeSummary(3) } returns MutableStateFlow(StatsSummary(gamesPlayed = 2))
+        val viewModel = StatsViewModel(app)
+        assertEquals(StatsMode.ALL, viewModel.mode.value)
+
+        viewModel.summary.test {
+            assertEquals(StatsSummary(), awaitItem())
+
+            viewModel.setMode(StatsMode.DRAW_THREE)
+            assertEquals(2, awaitItem().gamesPlayed)
+        }
+    }
+
+    @Test
+    fun `clearHistory delegates to the repository`() = runTest {
         val viewModel = StatsViewModel(app)
 
         viewModel.clearHistory()
+        runCurrent() // clearHistory launches on the (standard) test Main dispatcher
 
         coVerify { statsRepository.clearHistory() }
     }

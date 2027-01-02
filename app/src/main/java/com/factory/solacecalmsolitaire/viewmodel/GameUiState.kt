@@ -23,9 +23,12 @@ data class GameUiState(
     val feltTheme: FeltTheme = FeltTheme.CLASSIC,
     val dynamicColorEnabled: Boolean = true,
     val calmMode: Boolean = false,
+    val fourColorSuits: Boolean = false,
     val showFirstLaunchPaywall: Boolean = false,
     /** Saved Draw-1/Draw-3 preference; applied to the next deal. */
-    val preferredDrawCount: Int = 3
+    val preferredDrawCount: Int = 3,
+    /** True while the shared, date-seeded Daily Deal is in play. */
+    val isDailyDeal: Boolean = false
 )
 
 sealed class UndoOutcome {

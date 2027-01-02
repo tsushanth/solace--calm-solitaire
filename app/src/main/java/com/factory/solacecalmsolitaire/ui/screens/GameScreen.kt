@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.FastForward
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Today
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -32,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -57,6 +59,7 @@ import com.factory.solacecalmsolitaire.model.Suit
 import com.factory.solacecalmsolitaire.premium.PaywallTrigger
 import com.factory.solacecalmsolitaire.ui.components.DragController
 import com.factory.solacecalmsolitaire.ui.components.FoundationPileView
+import com.factory.solacecalmsolitaire.ui.components.LocalFourColorSuits
 import com.factory.solacecalmsolitaire.ui.components.PlayingCardView
 import com.factory.solacecalmsolitaire.ui.components.StockPileView
 import com.factory.solacecalmsolitaire.ui.components.TableauPileView
@@ -82,6 +85,7 @@ fun GameScreen(
 ) {
     val uiState by gameViewModel.uiState.collectAsStateWithLifecycle()
     val summary by statsViewModel.summary.collectAsStateWithLifecycle()
+    val statsMode by statsViewModel.mode.collectAsStateWithLifecycle()
     val haptic = LocalHapticFeedback.current
     val dragController = remember { DragController() }
     var boardOrigin by remember { mutableStateOf(Offset.Zero) }
@@ -89,6 +93,8 @@ fun GameScreen(
     var showSettings by remember { mutableStateOf(false) }
     var showStats by remember { mutableStateOf(false) }
     var showNewGameConfirm by remember { mutableStateOf(false) }
+    // Which deal the confirm dialog's Confirm button starts: the one the user asked for.
+    var confirmStartsDailyDeal by remember { mutableStateOf(false) }
     var winDialogDismissed by remember { mutableStateOf(false) }
     var paywallTrigger by remember { mutableStateOf<PaywallTrigger?>(null) }
 
@@ -182,6 +188,7 @@ fun GameScreen(
     fun requestNewGame() {
         tapFeedback()
         if (game.moves > 0 && !game.isWon) {
+            confirmStartsDailyDeal = false
             showNewGameConfirm = true
         } else {
             winDialogDismissed = false
@@ -189,6 +196,18 @@ fun GameScreen(
         }
     }
 
+    fun requestDailyDeal() {
+        tapFeedback()
+        if (game.moves > 0 && !game.isWon) {
+            confirmStartsDailyDeal = true
+            showNewGameConfirm = true
+        } else {
+            winDialogDismissed = false
+            gameViewModel.startDailyDeal()
+        }
+    }
+
+    CompositionLocalProvider(LocalFourColorSuits provides uiState.fourColorSuits) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -205,11 +224,23 @@ fun GameScreen(
                 canUndo = uiState.canUndo,
                 canAutoComplete = uiState.canAutoComplete && uiState.autoCompleteEnabled,
                 onNewGame = ::requestNewGame,
+                onDailyDeal = ::requestDailyDeal,
                 onUndo = ::handleUndo,
                 onAutoComplete = ::handleAutoComplete,
                 onStats = { showStats = true },
                 onSettings = { showSettings = true }
             )
+
+            if (uiState.isDailyDeal) {
+                Text(
+                    text = stringResource(R.string.label_daily_deal),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.8f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp)
+                )
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
@@ -300,6 +331,7 @@ fun GameScreen(
                 moves = game.moves,
                 elapsedSeconds = game.elapsedSeconds,
                 score = game.score,
+                calmMode = uiState.calmMode,
                 onPlayAgain = {
                     winDialogDismissed = false
                     gameViewModel.startNewGame()
@@ -318,16 +350,28 @@ fun GameScreen(
                         tapFeedback()
                         showNewGameConfirm = false
                         winDialogDismissed = false
-                        gameViewModel.startNewGame()
+                        if (confirmStartsDailyDeal) gameViewModel.startDailyDeal() else gameViewModel.startNewGame()
                     }) { Text(stringResource(R.string.action_confirm)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showNewGameConfirm = false }) {
-                        Text(stringResource(R.string.action_cancel))
+                    Row {
+                        TextButton(onClick = { showNewGameConfirm = false }) {
+                            Text(stringResource(R.string.action_cancel))
+                        }
+                        // From New Game, also offer today's shared deal as an alternative.
+                        if (!confirmStartsDailyDeal) {
+                            TextButton(onClick = {
+                                tapFeedback()
+                                showNewGameConfirm = false
+                                winDialogDismissed = false
+                                gameViewModel.startDailyDeal()
+                            }) { Text(stringResource(R.string.action_daily_deal)) }
+                        }
                     }
                 }
             )
         }
+    }
     }
 
     if (showSettings) {
@@ -340,6 +384,7 @@ fun GameScreen(
             feltTheme = uiState.feltTheme,
             dynamicColorEnabled = uiState.dynamicColorEnabled,
             calmMode = uiState.calmMode,
+            fourColorSuits = uiState.fourColorSuits,
             onDrawCountChange = ::handleDrawCountChange,
             onSoundChange = gameViewModel::setSoundEnabled,
             onHapticsChange = gameViewModel::setHapticsEnabled,
@@ -347,6 +392,7 @@ fun GameScreen(
             onFeltThemeChange = ::handleFeltThemeChange,
             onDynamicColorChange = gameViewModel::setDynamicColorEnabled,
             onCalmModeChange = gameViewModel::setCalmMode,
+            onFourColorSuitsChange = gameViewModel::setFourColorSuits,
             onUpgrade = { paywallTrigger = PaywallTrigger.SETTINGS_UPGRADE },
             onDismiss = { showSettings = false }
         )
@@ -355,6 +401,8 @@ fun GameScreen(
     if (showStats) {
         StatsSheet(
             summary = summary,
+            mode = statsMode,
+            onModeChange = statsViewModel::setMode,
             isPremium = uiState.isPremium,
             hapticsEnabled = uiState.hapticsEnabled,
             onClear = statsViewModel::clearHistory,
@@ -381,6 +429,7 @@ private fun GameTopBar(
     canUndo: Boolean,
     canAutoComplete: Boolean,
     onNewGame: () -> Unit,
+    onDailyDeal: () -> Unit,
     onUndo: () -> Unit,
     onAutoComplete: () -> Unit,
     onStats: () -> Unit,
@@ -395,6 +444,9 @@ private fun GameTopBar(
     ) {
         IconButton(onClick = onNewGame) {
             Icon(Icons.Filled.Refresh, contentDescription = stringResource(R.string.action_new_game))
+        }
+        IconButton(onClick = onDailyDeal) {
+            Icon(Icons.Filled.Today, contentDescription = stringResource(R.string.action_daily_deal))
         }
         IconButton(onClick = onUndo, enabled = canUndo) {
             Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = stringResource(R.string.action_undo))
