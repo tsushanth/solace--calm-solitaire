@@ -127,6 +127,11 @@ class GameViewModelTest {
     }
 
     @Test
+    fun `free undo allowance is 10 per game`() {
+        assertEquals(10, FREE_UNDO_LIMIT)
+    }
+
+    @Test
     fun `free users are capped at FREE_UNDO_LIMIT undos per game`() = runGameTest { viewModel ->
         runCurrent()
         viewModel.uiState.test {
